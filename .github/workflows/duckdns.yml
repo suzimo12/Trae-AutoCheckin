@@ -42,7 +42,15 @@ jobs:
         id: addr
         run: |
           CMD="ip -6 addr show | grep 'dead:beef:cafe' | head -1 | awk '{print \$2}' | cut -d/ -f1"
-          RESP=$(curl -sk -m 30 "$OPS_URL" -H "X-Auth-Token: $OPS_TOKEN" -H 'Content-Type: application/json' -d "$(python3 -c 'import json,sys; print(json.dumps({"cmd": sys.argv[1]}))' "$CMD")")
+          # 板子离线/隧道未恢复时，curl 会以 35 退出；用 || true + 重试兜住，
+          # 让它走下面的「跳过」分支，而不是把整条 run 标红。
+          RESP=""
+          for i in 1 2 3; do
+            RESP=$(curl -sk -m 20 "$OPS_URL" -H "X-Auth-Token: $OPS_TOKEN" -H 'Content-Type: application/json' -d "$(python3 -c 'import json,sys; print(json.dumps({"cmd": sys.argv[1]}))' "$CMD")" 2>/dev/null || true)
+            [ -n "$RESP" ] && break
+            echo "::warning::第 $i 次连接板子失败，3 秒后重试"
+            sleep 3
+          done
           echo "raw: $RESP"
           ADDR=$(printf '%s' "$RESP" | python3 -c "import sys,json,re; d=json.load(sys.stdin); out=(d.get('output','') or '') if d.get('ok') else ''; m=re.search(r'\b(2[0-9a-f]{0,3}(?::[0-9a-f]{1,4}){2,7})\b', out, re.I); print(m.group(1) if m else '')" 2>/dev/null || true)
           echo "parsed: [$ADDR]"
