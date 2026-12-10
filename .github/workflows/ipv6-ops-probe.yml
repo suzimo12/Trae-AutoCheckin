@@ -1,5 +1,9 @@
 name: IPv6 Ops Probe
 on:
+  push:
+    paths:
+      - '.github/workflows/ipv6-ops-probe.yml'
+      - 'trigger-ipv6.txt'
   workflow_dispatch:
 jobs:
   probe:
