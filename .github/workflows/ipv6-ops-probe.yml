@@ -1,0 +1,15 @@
+name: IPv6 Ops Probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test IPv6 connectivity to board
+        run: |
+          echo "=== DNS ==="
+          getent ahosts suzimo.duckdns.org || true
+          echo "=== 3443 ==="
+          curl -6 -sk -m 20 -o /dev/null -w "code=%{http_code} time=%{time_total}\n" https://suzimo.duckdns.org:3443/web/login || true
+          echo "=== 8443 ==="
+          curl -6 -sk -m 20 -o /dev/null -w "code=%{http_code} time=%{time_total}\n" https://suzimo.duckdns.org:8443/ || true
