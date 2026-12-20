@@ -26,7 +26,7 @@ jobs:
       # 2026-11-21: 根因修复。LE 限制同一域名每 168h(7天)最多签发 5 张
       # "重复证书"(new-certificates-per-exact-set-of-identifiers), 而 runner
       # 无状态导致每次定时任务都真实签发, 5 张配额 1~2 天就被烧光, 之后
-      # 全部 429 秒挂。改为: repo 里现有证书剩余 > 60 天时直接跳过签发,
+      # 全部 429 秒挂。改为: repo 里现有证书剩余 > 30 天时直接跳过签发,
       # 只在到期前 30 天内才真正续签 => 每 7 天最多消耗 1 张配额, 永远够用。
       - name: Skip signing if existing cert is still fresh
         id: freshness
@@ -34,7 +34,7 @@ jobs:
           END=$(openssl x509 -in certs/fullchain.pem -noout -enddate | cut -d= -f2)
           REMAIN=$(( ( $(date -d "$END" +%s) - $(date +%s) ) / 86400 ))
           echo "现有证书到期: $END (剩余 ${REMAIN} 天)"
-          if [ "$REMAIN" -gt 60 ]; then
+          if [ "$REMAIN" -gt 30 ]; then
             echo "::notice::证书剩余 ${REMAIN} 天, 无需续签 -- 跳过签发, 节省 LE 每周 5 张的重复证书配额"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
